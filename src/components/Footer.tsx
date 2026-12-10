@@ -91,7 +91,7 @@ export default function Footer() {
             © {year} {site.name}. All rights reserved.
           </p>
           <p className="inline-flex items-center gap-2">
-            Designed &amp; built with care in Nepal <NepalFlag className="h-4 w-auto" />
+            Designed &amp; built with care in Nepal <NepalFlag className="h-3.5 w-auto" />
           </p>
         </div>
       </div>

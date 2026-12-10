@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, type Variants } from "framer-motion";
-import { ArrowRight, Heart, MessageCircle, Palette, Play, Smartphone, Sparkles } from "lucide-react";
+import { ArrowRight, Heart, MessageCircle, Palette, Play, Smartphone } from "lucide-react";
 import ButtonLink from "./ui/Button";
 import { BrowserFrame, PhoneFrame } from "./mockups/Devices";
 import SiteConcept from "./mockups/SiteConcept";
@@ -37,13 +37,10 @@ export default function Hero() {
 
       <div className="container grid items-center gap-14 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
         <motion.div variants={container} initial="hidden" animate="show" className="max-w-xl">
-          <motion.span variants={item} className="eyebrow">
-            <Sparkles className="h-3.5 w-3.5" /> Independent digital studio
-          </motion.span>
           <motion.h1
             id="hero-title"
             variants={item}
-            className="mt-6 text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]"
+            className="text-[2.5rem] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]"
           >
             Your Ideas. Our Creativity.{" "}
             <span className="relative whitespace-nowrap text-sage-600">

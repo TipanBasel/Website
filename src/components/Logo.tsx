@@ -16,7 +16,7 @@ export default function Logo({ className = "" }: { className?: string }) {
       <span className="text-[17px] font-bold tracking-tight text-ink">
         websites<span className="text-[#DC143C]">nepal</span>
       </span>
-      <NepalFlag className="h-6 w-auto drop-shadow-sm" />
+      <NepalFlag className="h-5 w-auto" />
     </Link>
   );
 }
