@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-cream text-ink antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  @apply bg-sage-200 text-ink;
+}
+
+@layer components {
+  .section {
+    @apply py-20 md:py-28;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-sage-200 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-sage-700;
+  }
+  .card {
+    @apply rounded-3xl border border-ink/[0.06] bg-white shadow-soft;
+  }
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 focus-visible:ring-offset-2 focus-visible:ring-offset-cream;
+  }
+  .field {
+    @apply w-full rounded-xl border border-ink/10 bg-cream/60 px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted transition-colors focus:border-sage-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage-100;
+  }
+}
+
+/* Subtle dotted texture used behind some sections */
+.bg-dots {
+  background-image: radial-gradient(rgba(28, 36, 32, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* ---------------------------------------------------------------
+   Design concept renderer — container queries let the same
+   component render correctly as a desktop mockup, a phone mockup
+   and the full live preview page.
+---------------------------------------------------------------- */
+.cq {
+  container-type: inline-size;
+}
+.c-wrap {
+  padding-inline: 20px;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.c-nav-links {
+  display: none;
+}
+.c-menu {
+  display: flex;
+}
+.c-hero {
+  display: grid;
+  gap: 28px;
+  padding-block: 36px 40px;
+}
+.c-title {
+  font-size: 34px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.c-grid-3 {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr;
+}
+.c-hero-img {
+  height: 220px;
+}
+.c-row {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@container (min-width: 720px) {
+  .c-wrap {
+    padding-inline: 48px;
+  }
+  .c-nav-links {
+    display: flex;
+  }
+  .c-menu {
+    display: none;
+  }
+  .c-hero {
+    padding-block: 72px 80px;
+    gap: 48px;
+  }
+  .c-hero.split {
+    grid-template-columns: 1.05fr 1fr;
+    align-items: center;
+  }
+  .c-title {
+    font-size: 56px;
+  }
+  .c-hero.center .c-title,
+  .c-hero.bold .c-title {
+    font-size: 68px;
+  }
+  .c-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .c-hero-img {
+    height: 380px;
+  }
+  .c-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
