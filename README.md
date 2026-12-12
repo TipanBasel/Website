@@ -7,24 +7,9 @@ Every page is static (pre-rendered at build time), so it is fast and free to hos
 ## Run locally
 ```
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      
 npm run build && npm start
 ```
 
-## Deploy on Vercel
-1. Push this repository to GitHub.
-2. On vercel.com → **Add New… → Project** → import the repository.
-3. Leave the defaults (Framework: Next.js, Build: `next build`) and click **Deploy**.
 
-The site URL used for SEO (sitemap, canonical links, social cards) is picked up from Vercel automatically.
-If you add a custom domain, set `NEXT_PUBLIC_SITE_URL` (see `.env.example`) in
-Vercel → Project → Settings → Environment Variables, then redeploy.
 
-## Customize
-- **Brand, email, WhatsApp, socials:** `src/lib/site.ts`
-- **Services:** `src/lib/services.ts`
-- **Website design concepts (gallery + live previews):** `src/lib/designs.ts`
-- **Contact:** the form opens Gmail or the visitor's mail app with the message addressed to `site.email` — no backend needed.
-
-Design concepts render live from data (no image files), as desktop + phone mockups in the gallery
-and as full pages at `/designs/<slug>`.
