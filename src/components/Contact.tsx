@@ -3,13 +3,35 @@
 import { Suspense, useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, ArrowRight, CheckCircle2, Clock, Loader2, Mail, MessageCircle } from "lucide-react";
+import { AlertCircle, ArrowRight, Clock, Mail, MessageCircle, Send } from "lucide-react";
 import Reveal from "./ui/Reveal";
-import { budgetOptions, serviceOptions, site, whatsappLink } from "@/lib/site";
+import { site, whatsappLink } from "@/lib/site";
 import { getDesign } from "@/lib/designs";
-import { validateContact, type ContactErrors, type ContactPayload } from "@/lib/contact";
 
-const empty: ContactPayload = { name: "", email: "", phone: "", service: "", budget: "", details: "", company: "" };
+type Compose = { name: string; subject: string; message: string };
+type ComposeErrors = Partial<Record<keyof Compose, string>>;
+
+const empty: Compose = { name: "", subject: "", message: "" };
+
+function validate(v: Compose): ComposeErrors {
+  const e: ComposeErrors = {};
+  if (!v.subject.trim()) e.subject = "Please add a subject.";
+  if (v.message.trim().length < 10) e.message = "Please write a short message (at least 10 characters).";
+  return e;
+}
+
+function buildBody(v: Compose) {
+  const sign = v.name.trim() ? `\n\n— ${v.name.trim()}` : "";
+  return `${v.message.trim()}${sign}`;
+}
+
+const gmailLink = (v: Compose) =>
+  `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(site.email)}&su=${encodeURIComponent(
+    v.subject.trim()
+  )}&body=${encodeURIComponent(buildBody(v))}`;
+
+const mailtoLink = (v: Compose) =>
+  `mailto:${site.email}?subject=${encodeURIComponent(v.subject.trim())}&body=${encodeURIComponent(buildBody(v))}`;
 
 function Field({
   id,
@@ -51,9 +73,8 @@ function Field({
 
 function ContactForm() {
   const params = useSearchParams();
-  const [values, setValues] = useState<ContactPayload>(empty);
-  const [errors, setErrors] = useState<ContactErrors>({});
-  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [values, setValues] = useState<Compose>(empty);
+  const [errors, setErrors] = useState<ComposeErrors>({});
 
   // Pre-fill from links such as "Request This Design" or service links
   useEffect(() => {
@@ -63,211 +84,104 @@ function ContactForm() {
     if (!d && !service) return;
     setValues((v) => ({
       ...v,
-      service: d ? "Website Development" : service && (serviceOptions as readonly string[]).includes(service) ? service : v.service,
-      details: d
-        ? `I'm interested in the "${d.name}" ${d.category} website design concept. `
-        : v.details,
+      subject: d ? `Website design request: ${d.name}` : `Inquiry: ${service}`,
+      message: d ? `Hi! I'm interested in the "${d.name}" ${d.category} website design concept. ` : v.message,
     }));
   }, [params]);
 
-  const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setValues((v) => ({ ...v, [name]: value }));
-    if (errors[name as keyof ContactPayload]) setErrors((er) => ({ ...er, [name]: undefined }));
+    if (errors[name as keyof Compose]) setErrors((er) => ({ ...er, [name]: undefined }));
   };
 
-  const onSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    const found = validateContact(values);
+  /** Validate, then open the chosen email client with everything filled in. */
+  const send = (via: "gmail" | "app") => {
+    const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
-      const first = Object.keys(found)[0];
-      document.getElementById(`contact-${first}`)?.focus();
+      document.getElementById(`contact-${Object.keys(found)[0]}`)?.focus();
       return;
     }
-    setStatus("sending");
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        if (data.errors) setErrors(data.errors);
-        throw new Error("Request failed");
-      }
-      setStatus("sent");
-      setValues(empty);
-    } catch {
-      setStatus("error");
-    }
+    if (via === "gmail") window.open(gmailLink(values), "_blank", "noopener,noreferrer");
+    else window.location.href = mailtoLink(values);
   };
 
-  const describedBy = (k: keyof ContactPayload) => (errors[k] ? `contact-${k}-error` : undefined);
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    send("gmail");
+  };
 
-  if (status === "sent") {
-    return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="flex min-h-[460px] flex-col items-center justify-center text-center"
-        role="status"
-      >
-        <motion.span
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.1 }}
-          className="grid h-16 w-16 place-items-center rounded-full bg-sage-50 text-sage-600"
-        >
-          <CheckCircle2 className="h-8 w-8" />
-        </motion.span>
-        <h3 className="mt-6 text-2xl font-bold text-ink">Thank you — message received!</h3>
-        <p className="mt-2 max-w-sm text-ink-soft">We&apos;ll review your project details and get back to you soon.</p>
-        <button
-          type="button"
-          onClick={() => setStatus("idle")}
-          className="focus-ring mt-6 rounded-full px-4 py-2 text-sm font-semibold text-sage-700 hover:bg-sage-50"
-        >
-          Send another inquiry
-        </button>
-      </motion.div>
-    );
-  }
+  const describedBy = (k: keyof Compose) => (errors[k] ? `contact-${k}-error` : undefined);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-5" aria-label="Project inquiry form">
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="contact-name" label="Name" error={errors.name}>
-          <input
-            id="contact-name"
-            name="name"
-            autoComplete="name"
-            value={values.name}
-            onChange={onChange}
-            className="field"
-            placeholder="Your name"
-            aria-invalid={!!errors.name}
-            aria-describedby={describedBy("name")}
-            required
-          />
-        </Field>
-        <Field id="contact-email" label="Email" error={errors.email}>
-          <input
-            id="contact-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={values.email}
-            onChange={onChange}
-            className="field"
-            placeholder="you@email.com"
-            aria-invalid={!!errors.email}
-            aria-describedby={describedBy("email")}
-            required
-          />
-        </Field>
+    <form onSubmit={onSubmit} noValidate className="grid gap-5" aria-label="Compose an email">
+      <div className="flex items-center gap-3 rounded-xl border border-ink/[0.06] bg-cream/60 px-4 py-3 text-[15px]">
+        <span className="font-semibold text-ink-muted">To</span>
+        <span className="font-medium text-ink">{site.email}</span>
       </div>
-      <Field id="contact-phone" label="Phone / WhatsApp" error={errors.phone} optional>
+      <Field id="contact-name" label="Your Name" optional>
         <input
-          id="contact-phone"
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          value={values.phone}
+          id="contact-name"
+          name="name"
+          autoComplete="name"
+          value={values.name}
           onChange={onChange}
           className="field"
-          placeholder="+1 234 567 890"
-          aria-invalid={!!errors.phone}
-          aria-describedby={describedBy("phone")}
+          placeholder="Your name"
         />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="contact-service" label="Required Service" error={errors.service}>
-          <select
-            id="contact-service"
-            name="service"
-            value={values.service}
-            onChange={onChange}
-            className="field appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%237A847F%22 stroke-width=%222%22><path d=%22m4 6 4 4 4-4%22/></svg>')] bg-[right_1rem_center] bg-no-repeat pr-10"
-            aria-invalid={!!errors.service}
-            aria-describedby={describedBy("service")}
-            required
-          >
-            <option value="" disabled>
-              Choose a service
-            </option>
-            {serviceOptions.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </Field>
-        <Field id="contact-budget" label="Estimated Budget" error={errors.budget}>
-          <select
-            id="contact-budget"
-            name="budget"
-            value={values.budget}
-            onChange={onChange}
-            className="field appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%237A847F%22 stroke-width=%222%22><path d=%22m4 6 4 4 4-4%22/></svg>')] bg-[right_1rem_center] bg-no-repeat pr-10"
-            aria-invalid={!!errors.budget}
-            aria-describedby={describedBy("budget")}
-            required
-          >
-            <option value="" disabled>
-              Select a range
-            </option>
-            {budgetOptions.map((b) => (
-              <option key={b}>{b}</option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <Field id="contact-details" label="Project Details" error={errors.details}>
+      <Field id="contact-subject" label="Subject" error={errors.subject}>
+        <input
+          id="contact-subject"
+          name="subject"
+          value={values.subject}
+          onChange={onChange}
+          className="field"
+          placeholder="e.g. New website for my business"
+          aria-invalid={!!errors.subject}
+          aria-describedby={describedBy("subject")}
+          required
+        />
+      </Field>
+      <Field id="contact-message" label="Message" error={errors.message}>
         <textarea
-          id="contact-details"
-          name="details"
-          rows={5}
-          value={values.details}
+          id="contact-message"
+          name="message"
+          rows={7}
+          value={values.message}
           onChange={onChange}
           className="field resize-y"
-          placeholder="Tell us about your idea, goals, timeline and any websites or styles you like."
-          aria-invalid={!!errors.details}
-          aria-describedby={describedBy("details")}
+          placeholder="Tell us about your idea, goals, timeline, budget and any websites or styles you like."
+          aria-invalid={!!errors.message}
+          aria-describedby={describedBy("message")}
           required
         />
       </Field>
 
-      {/* Honeypot — hidden from people, catches simple bots */}
-      <div className="hidden" aria-hidden>
-        <label htmlFor="contact-company">Company</label>
-        <input id="contact-company" name="company" tabIndex={-1} autoComplete="off" value={values.company} onChange={onChange} />
+      <div className="grid gap-3 sm:grid-cols-[1.4fr_1fr]">
+        <motion.button
+          type="submit"
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
+          className="focus-ring group inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-[15px] font-semibold text-white shadow-soft transition-colors hover:bg-sage-700"
+        >
+          <Send className="h-4 w-4" /> Send with Gmail
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        </motion.button>
+        <motion.button
+          type="button"
+          onClick={() => send("app")}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.98 }}
+          className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-ink/10 bg-white px-6 py-4 text-[15px] font-semibold text-ink transition-colors hover:border-sage-400 hover:text-sage-700"
+        >
+          <Mail className="h-4 w-4" /> Other mail app
+        </motion.button>
       </div>
-
-      {status === "error" && (
-        <p className="flex items-center gap-2 rounded-xl bg-[#FDECEA] px-4 py-3 text-sm text-[#9B2C1F]" role="alert">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          Something went wrong. Please try again, or reach us on WhatsApp or email.
-        </p>
-      )}
-
-      <motion.button
-        type="submit"
-        disabled={status === "sending"}
-        whileHover={{ y: -2 }}
-        whileTap={{ scale: 0.98 }}
-        className="focus-ring group inline-flex items-center justify-center gap-2 rounded-full bg-ink px-6 py-4 text-[15px] font-semibold text-white shadow-soft transition-colors hover:bg-sage-700 disabled:opacity-70"
-      >
-        {status === "sending" ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Sending…
-          </>
-        ) : (
-          <>
-            Send Inquiry <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </>
-        )}
-      </motion.button>
-      <p className="text-center text-xs text-ink-muted">We only use your details to reply to your inquiry.</p>
+      <p className="text-center text-xs text-ink-muted">
+        Opens your email with this message ready to send to {site.email}.
+      </p>
     </form>
   );
 }

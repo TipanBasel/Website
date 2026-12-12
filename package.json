@@ -1,5 +1,5 @@
 {
-  "name": "studio-website",
+  "name": "websitesnepal",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -27,5 +27,8 @@
   "overrides": {
     "motion-dom": "12.23.21",
     "motion-utils": "12.23.6"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
